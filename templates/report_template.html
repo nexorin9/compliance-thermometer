@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>医保结算合规温度报告 - {{report_title}}</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #1a73e8 0%, #0d47a1 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .header h1 {
+            font-size: 28px;
+            margin-bottom: 10px;
+        }
+        .header .subtitle {
+            font-size: 14px;
+            opacity: 0.9;
+        }
+        .header .meta {
+            margin-top: 15px;
+            font-size: 12px;
+            opacity: 0.8;
+        }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .card-title {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .card-value {
+            font-size: 32px;
+            font-weight: bold;
+            color: #333;
+        }
+        .card-value.fever {
+            color: #ff4444;
+        }
+        .card-value.warning {
+            color: #ff8800;
+        }
+        .card-value.normal {
+            color: #44aa44;
+        }
+        .card-value.low {
+            color: #4488ff;
+        }
+        .card-sub {
+            font-size: 12px;
+            color: #999;
+            margin-top: 5px;
+        }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .section-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #1a73e8;
+        }
+        .chart-container {
+            margin-bottom: 20px;
+        }
+        .diagnosis-box {
+            background: #f8f9fa;
+            border-left: 4px solid #1a73e8;
+            padding: 15px 20px;
+            margin-top: 20px;
+            border-radius: 0 8px 8px 0;
+        }
+        .diagnosis-box h4 {
+            color: #1a73e8;
+            margin-bottom: 10px;
+        }
+        .diagnosis-box p {
+            color: #555;
+            font-size: 14px;
+        }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+            margin-left: 10px;
+        }
+        .status-badge.fever {
+            background: #ffebee;
+            color: #c62828;
+        }
+        .status-badge.warning {
+            background: #fff3e0;
+            color: #ef6c00;
+        }
+        .status-badge.normal {
+            background: #e8f5e9;
+            color: #2e7d32;
+        }
+        .status-badge.low {
+            background: #e3f2fd;
+            color: #1565c0;
+        }
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 20px;
+        }
+        @media (max-width: 768px) {
+            .two-column {
+                grid-template-columns: 1fr;
+            }
+        }
+        .footer {
+            text-align: center;
+            padding: 20px;
+            color: #999;
+            font-size: 12px;
+        }
+        .alert-list {
+            background: #fff3f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .alert-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #ffe0e0;
+            font-size: 13px;
+        }
+        .alert-item:last-child {
+            border-bottom: none;
+        }
+        .alert-item .label {
+            color: #c62828;
+            font-weight: bold;
+        }
+        .nav-links {
+            margin-bottom: 20px;
+        }
+        .nav-links a {
+            display: inline-block;
+            padding: 8px 16px;
+            background: #1a73e8;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            margin-right: 10px;
+            font-size: 13px;
+        }
+        .nav-links a:hover {
+            background: #0d47a1;
+        }
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 15px;
+        }
+        th, td {
+            padding: 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        tr:hover {
+            background: #f8f9fa;
+        }
+        .temp-indicator {
+            display: inline-block;
+            width: 60px;
+            height: 20px;
+            border-radius: 4px;
+            text-align: center;
+            line-height: 20px;
+            font-size: 11px;
+            font-weight: bold;
+            color: white;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航链接 -->
+        <div class="nav-links" id="nav-links">
+            <a href="#overview">总览</a>
+            <a href="#department">科室分析</a>
+            <a href="#ward">病区分析</a>
+            <a href="#time">时序分析</a>
+            <a href="#drg">DRG分析</a>
+        </div>
+
+        <!-- 报告头部 -->
+        <div class="header" id="overview">
+            <h1>🏥 医保结算合规温度报告</h1>
+            <div class="subtitle">Medical Insurance Settlement Compliance Thermometer Report</div>
+            <div class="meta">
+                <span>生成时间: {{generation_time}}</span> |
+                <span>数据期: {{data_period}}</span> |
+                <span>基线期: {{baseline_period}}</span>
+            </div>
+        </div>
+
+        <!-- 摘要卡片 -->
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-title">综合合规温度</div>
+                <div class="card-value {{temp_status_class}}">{{overall_temperature}}</div>
+                <div class="card-sub">
+                    <span class="status-badge {{temp_status_class}}">{{temp_status}}</span>
+                    当前合规率: {{current_compliance_rate}}%
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">发热区域</div>
+                <div class="card-value fever">{{fever_zone_count}}</div>
+                <div class="card-sub">
+                    发热科室: {{fever_dept_count}} | 发热病区: {{fever_ward_count}}
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">高风险DRG病组</div>
+                <div class="card-value warning">{{high_risk_drg_count}}</div>
+                <div class="card-sub">建议重点审核</div>
+            </div>
+            <div class="card">
+                <div class="card-title">CUSUM异常检测</div>
+                <div class="card-value warning">{{cusum_alert_count}}</div>
+                <div class="card-sub">
+                    科室: {{cusum_dept_count}} | 病区: {{cusum_ward_count}} | DRG: {{cusum_drg_count}}
+                </div>
+            </div>
+        </div>
+
+        <!-- 诊断建议 -->
+        <div class="diagnosis-box">
+            <h4>📋 诊断建议</h4>
+            <p>{{diagnosis_suggestion}}</p>
+        </div>
+
+        <!-- 综合仪表盘 -->
+        <div class="section" id="gauge">
+            <h2 class="section-title">综合合规温度仪表盘</h2>
+            <div class="chart-container">
+                {{gauge_chart}}
+            </div>
+        </div>
+
+        <!-- 科室与病区分析 -->
+        <div class="two-column">
+            <!-- 科室分析 -->
+            <div class="section" id="department">
+                <h2 class="section-title">科室合规温度排名</h2>
+                <div class="chart-container">
+                    {{department_bar_chart}}
+                </div>
+                <div id="department-table"></div>
+            </div>
+
+            <!-- 病区分析 -->
+            <div class="section" id="ward">
+                <h2 class="section-title">病区合规温度排名</h2>
+                <div class="chart-container">
+                    {{ward_ranking_chart}}
+                </div>
+                <div id="ward-table"></div>
+            </div>
+        </div>
+
+        <!-- 热力图 -->
+        <div class="section" id="heatmap">
+            <h2 class="section-title">科室-病区合规热力图</h2>
+            <div class="chart-container">
+                {{heatmap_chart}}
+            </div>
+        </div>
+
+        <!-- 时序分析 -->
+        <div class="section" id="time">
+            <h2 class="section-title">月度合规温度趋势</h2>
+            <div class="chart-container">
+                {{time_series_chart}}
+            </div>
+            <div id="time-table"></div>
+        </div>
+
+        <!-- DRG分析 -->
+        <div class="section" id="drg">
+            <h2 class="section-title">DRG病组合规温度分析</h2>
+            <div class="chart-container">
+                {{drg_bar_chart}}
+            </div>
+            <div id="drg-table"></div>
+        </div>
+
+        <!-- 异常告警列表 -->
+        <div class="section" id="alerts">
+            <h2 class="section-title">异常告警详情</h2>
+            {{alert_details}}
+        </div>
+
+        <!-- 数据说明 -->
+        <div class="section">
+            <h2 class="section-title">统计方法说明</h2>
+            <p><strong>合规温度计算公式：</strong>T = 50 + (当期合规率 - 基线合规率) / 基线合规率 × 50</p>
+            <p style="margin-top: 10px;"><strong>温度解读：</strong></p>
+            <ul style="margin-top: 5px; padding-left: 20px;">
+                <li>T &gt; 80：高热（严重异常，需立即处理）</li>
+                <li>T 70-80：发热（合规异常，需重点关注）</li>
+                <li>T 60-70：警戒（需加强监控）</li>
+                <li>T 40-60：正常</li>
+                <li>T &lt; 40：低温（极度合规，可作为标杆）</li>
+            </ul>
+            <p style="margin-top: 10px;"><strong>CUSUM控制图：</strong>累积偏差检测，用于发现持续的微小漂移，阈值默认为5个标准差。</p>
+        </div>
+
+        <div class="footer">
+            <p>医保结算合规温度计 | Medical Insurance Settlement Compliance Thermometer</p>
+            <p>本报告由工具自动生成，仅供参考</p>
+        </div>
+    </div>
+
+    <script>
+        // 响应式调整图表大小
+        window.addEventListener('resize', function() {
+            var charts = document.querySelectorAll('[id$="-chart"]');
+            charts.forEach(function(chartDiv) {
+                var chart = echarts.getInstanceByDom(chartDiv);
+                if (chart) {
+                    chart.resize();
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>合规温度报告 - DRG详情</title>
+    <script src="https://cdn.jsdelivr.net/npm/echarts@5.4.3/dist/echarts.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            color: #333;
+            line-height: 1.6;
+        }
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+        .header {
+            background: linear-gradient(135deg, #7b1fa2 0%, #4a148c 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 10px;
+            margin-bottom: 20px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .header h1 { font-size: 28px; margin-bottom: 10px; }
+        .header .subtitle { font-size: 14px; opacity: 0.9; }
+        .header .meta { margin-top: 15px; font-size: 12px; opacity: 0.8; }
+        .summary-cards {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+        .card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .card-title {
+            font-size: 12px;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            margin-bottom: 8px;
+        }
+        .card-value { font-size: 32px; font-weight: bold; color: #333; }
+        .card-value.fever { color: #ff4444; }
+        .card-value.warning { color: #ff8800; }
+        .card-value.normal { color: #44aa44; }
+        .card-value.low { color: #4488ff; }
+        .card-sub { font-size: 12px; color: #999; margin-top: 5px; }
+        .section {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.08);
+        }
+        .section-title {
+            font-size: 18px;
+            color: #333;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #7b1fa2;
+        }
+        .chart-container { margin-bottom: 20px; }
+        .status-badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: bold;
+        }
+        .status-badge.fever { background: #ffebee; color: #c62828; }
+        .status-badge.warning { background: #fff3e0; color: #ef6c00; }
+        .status-badge.normal { background: #e8f5e9; color: #2e7d32; }
+        .status-badge.low { background: #e3f2fd; color: #1565c0; }
+        .nav-links { margin-bottom: 20px; display: flex; gap: 10px; }
+        .nav-links a {
+            display: inline-block;
+            padding: 10px 20px;
+            background: #7b1fa2;
+            color: white;
+            text-decoration: none;
+            border-radius: 5px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+        .nav-links a:hover { background: #4a148c; }
+        .nav-links a.active { background: #4a148c; }
+        .footer { text-align: center; padding: 20px; color: #999; font-size: 12px; }
+        .drg-table { width: 100%; border-collapse: collapse; margin-top: 15px; }
+        .drg-table th, .drg-table td {
+            padding: 12px 10px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+            font-size: 13px;
+        }
+        .drg-table th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+        }
+        .drg-table tr:hover { background: #f8f9fa; }
+        .alert-section {
+            background: #fff3f3;
+            border-radius: 8px;
+            padding: 15px;
+            margin-top: 15px;
+        }
+        .alert-section h4 { color: #c62828; margin-bottom: 10px; }
+        .alert-item {
+            padding: 8px 0;
+            border-bottom: 1px solid #ffe0e0;
+            font-size: 13px;
+        }
+        .alert-item:last-child { border-bottom: none; }
+        .quick-links {
+            background: #f3e5f5;
+            border-radius: 8px;
+            padding: 20px;
+            margin-bottom: 20px;
+        }
+        .quick-links h3 { color: #7b1fa2; margin-bottom: 10px; }
+        .quick-links p { color: #555; font-size: 13px; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <!-- 导航链接 -->
+        <div class="nav-links">
+            <a href="index.html">📊 总览</a>
+            <a href="departments.html">🏥 科室详情</a>
+            <a href="drg.html" class="active">💊 DRG详情</a>
+        </div>
+
+        <!-- 报告头部 -->
+        <div class="header">
+            <h1>💊 DRG病组合规温度详情报告</h1>
+            <div class="subtitle">各DRG病组合规温度 · 高风险病组分析</div>
+            <div class="meta">
+                <span>生成时间: {{generation_time}}</span> |
+                <span>数据期: {{data_period}}</span> |
+                <span>基线期: {{baseline_period}}</span>
+            </div>
+        </div>
+
+        <!-- 摘要卡片 -->
+        <div class="summary-cards">
+            <div class="card">
+                <div class="card-title">综合合规温度</div>
+                <div class="card-value {{temp_status_class}}">{{overall_temperature}}</div>
+                <div class="card-sub">
+                    <span class="status-badge {{temp_status_class}}">{{temp_status}}</span>
+                </div>
+            </div>
+            <div class="card">
+                <div class="card-title">高风险病组</div>
+                <div class="card-value warning">{{high_risk_drg_count}}</div>
+                <div class="card-sub">发热病组 > 70</div>
+            </div>
+            <div class="card">
+                <div class="card-title">低温病组</div>
+                <div class="card-value low">{{low_temp_drg_count}}</div>
+                <div class="card-sub">温度 < 30</div>
+            </div>
+            <div class="card">
+                <div class="card-title">CUSUM DRG告警</div>
+                <div class="card-value warning">{{cusum_drg_count}}</div>
+                <div class="card-sub">统计显著偏移</div>
+            </div>
+        </div>
+
+        <!-- 快速链接 -->
+        <div class="quick-links">
+            <h3>🔗 其他报告</h3>
+            <p><a href="index.html" style="color: #7b1fa2;">📊 总览报告</a> | <a href="departments.html" style="color: #7b1fa2;">🏥 科室详情报告</a></p>
+        </div>
+
+        <!-- DRG温度柱状图 -->
+        <div class="section">
+            <h2 class="section-title">DRG病组合规温度排名</h2>
+            <div class="chart-container">
+                {{drg_bar_chart}}
+            </div>
+        </div>
+
+        <!-- DRG数据表格 -->
+        <div class="section">
+            <h2 class="section-title">DRG病组合规温度明细</h2>
+            <table class="drg-table">
+                <thead>
+                    <tr>
+                        <th>DRG编码</th>
+                        <th>温度</th>
+                        <th>状态</th>
+                        <th>当期合规率</th>
+                        <th>基线合规率</th>
+                        <th>结算金额</th>
+                        <th>拒付金额</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    {{drg_table_rows}}
+                </tbody>
+            </table>
+        </div>
+
+        <!-- DRG异常告警 -->
+        <div class="section">
+            <h2 class="section-title">DRG病组异常告警</h2>
+            {{alert_details}}
+        </div>
+
+        <div class="footer">
+            <p>医保结算合规温度计 | Medical Insurance Settlement Compliance Thermometer</p>
+            <p>本报告由工具自动生成，仅供参考</p>
+        </div>
+    </div>
+
+    <script>
+        window.addEventListener('resize', function() {
+            var charts = document.querySelectorAll('[id$="-chart"]');
+            charts.forEach(function(chartDiv) {
+                var chart = echarts.getInstanceByDom(chartDiv);
+                if (chart) { chart.resize(); }
+            });
+        });
+    </script>
+</body>
+</html>

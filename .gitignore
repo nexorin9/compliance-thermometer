@@ -1,0 +1,37 @@
+# Environment
+.env
+venv/
+.venv/
+
+# Dependencies
+node_modules/
+
+# Build outputs
+target/
+dist/
+build/
+coverage/
+.next/
+
+# Logs
+logs/
+*.log
+
+# Cache
+__pycache__/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Round metadata (do not commit)
+score.json
+
+# Data (exclude all but keep sample csvs)
+data/
+!data/*.csv
+
+# Temporary files
+*.pyc
+*.pyo
+*.tmp
+*.temp
